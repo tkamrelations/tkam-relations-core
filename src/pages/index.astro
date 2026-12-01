@@ -5,7 +5,7 @@ const title = "TKAM RELATIONS";
   <head>
     <meta charset="utf-8" />
     <title>{title}</title>
-    <!-- Chart.js CDN kevyttä plottausta varten -->
+    <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
   <body style="font-family: Georgia, serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111;">
@@ -17,7 +17,7 @@ const title = "TKAM RELATIONS";
         <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase;">[ Pääkirjoitus ]</h3>
         <p>[ Pääkirjoituksen tila ]</p>
 
-        <!-- Merkurius – Miriade-data -laatikko -->
+        <!-- Merkurius – Miriade-data -laatikko (Konsoli) -->
         <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
           <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Miriade-data</h3>
           <div id="miriade-status" style="font-style: italic; margin-bottom: 10px;">Hakutila: Odottaa hakua...</div>
@@ -34,7 +34,7 @@ const title = "TKAM RELATIONS";
           </div>
         </div>
 
-        <!-- Plottausalue (käyttää yksinkertaistettua miriadePlots.js -moduulia) -->
+        <!-- Plottausalue -->
         <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
           <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Data plotteina</h3>
           <div id="plots-error" style="background: #faf8f5; border: 1px dashed #999; padding: 15px; text-align: center; color: #666; font-style: italic; font-size: 0.9rem;">
@@ -76,40 +76,54 @@ const title = "TKAM RELATIONS";
       const resTicket = document.getElementById('res-ticket');
       const resJson = document.getElementById('res-json');
 
-      btn.addEventListener('click', async () => {
-        statusDiv.textContent = 'Hakutila: Haetaan dataa Miriade-palvelusta...';
-        btn.disabled = true;
-        clearPlots();
-
-        const result = await fetchMiriadeData();
-
-        resTime.textContent = result.timestamp;
-        resUrl.textContent = result.requestUrl;
-        resStatus.textContent = result.status;
-        resCount.textContent = result.recordCount;
-        resFlag.textContent = result.flag ?? 'Ei saatavilla';
-        resTicket.textContent = result.ticket ?? 'Ei saatavilla';
-        resJson.textContent = result.rawJson || result.error;
-
-        resultsDiv.style.display = 'block';
-
-        if (result.success) {
-          statusDiv.textContent = 'Hakutila: Haku onnistui!';
-          statusDiv.style.color = 'green';
-          
-          try {
-            const parsedData = JSON.parse(result.rawJson);
-            renderPlots(parsedData);
-          } catch (e) {
-            clearPlots();
-          }
-        } else {
-          statusDiv.textContent = `Hakutila: Haku epäonnistui (${result.error})`;
-          statusDiv.style.color = 'red';
+      if (btn) {
+        btn.addEventListener('click', async () => {
+          statusDiv.textContent = 'Hakutila: Haetaan dataa Miriade-palvelusta...';
+          btn.disabled = true;
           clearPlots();
-        }
-        btn.disabled = false;
-      });
+
+          try {
+            const result = await fetchMiriadeData();
+
+            resTime.textContent = result.timestamp;
+            resUrl.textContent = result.requestUrl;
+            resStatus.textContent = result.status;
+            resCount.textContent = result.recordCount;
+            resFlag.textContent = result.flag ?? 'Ei saatavilla';
+            resTicket.textContent = result.ticket ?? 'Ei saatavilla';
+            resJson.textContent = result.rawJson || result.error;
+
+            resultsDiv.style.display = 'block';
+
+            if (result.success) {
+              statusDiv.textContent = 'Hakutila: Haku onnistui!';
+              statusDiv.style.color = 'green';
+              
+              try {
+                const parsedData = JSON.parse(result.rawJson);
+                renderPlots(parsedData);
+              } catch (parseErr) {
+                clearPlots();
+                const errorMsg = document.getElementById('plots-error');
+                if (errorMsg) {
+                  errorMsg.style.display = 'block';
+                  errorMsg.textContent = 'Virhe: JSON-datan jäsennys epäonnistui.';
+                }
+              }
+            } else {
+              statusDiv.textContent = `Hakutila: Haku epäonnistui (${result.error || 'Virhe vastauksessa'})`;
+              statusDiv.style.color = 'red';
+              clearPlots();
+            }
+          } catch (err) {
+            statusDiv.textContent = `Hakutila: Virhe (${err.message || 'CORS / Verkkovirhe'})`;
+            statusDiv.style.color = 'red';
+            clearPlots();
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
     </script>
   </body>
 </html>
