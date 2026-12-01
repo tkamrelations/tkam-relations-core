@@ -5,6 +5,8 @@ const title = "TKAM RELATIONS";
   <head>
     <meta charset="utf-8" />
     <title>{title}</title>
+    <!-- Chart.js CDN kevyttä plottausta varten -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
   <body style="font-family: Georgia, serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111;">
     <header style="border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 20px; text-align: center;">
@@ -32,11 +34,14 @@ const title = "TKAM RELATIONS";
           </div>
         </div>
 
-        <!-- Plottausalueen yleisalue ja placeholder -->
+        <!-- Plottausalue (käyttää yksinkertaistettua miriadePlots.js -moduulia) -->
         <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
           <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Data plotteina</h3>
-          <div id="plots-placeholder" style="background: #faf8f5; border: 1px dashed #999; padding: 20px; text-align: center; color: #666; font-style: italic;">
-            [ Plottausalueen placeholder: Kuvaajat lisätään tähän myöhemmin ]
+          <div id="plots-error" style="background: #faf8f5; border: 1px dashed #999; padding: 15px; text-align: center; color: #666; font-style: italic; font-size: 0.9rem;">
+            Ei aktiivista dataa. Suorita Miriade-haku nähdäksesi kuvaajan.
+          </div>
+          <div id="plots-container" style="display: none; background: #faf8f5; border: 1px solid #ccc; padding: 15px; height: 280px;">
+            <canvas id="chart-lon"></canvas>
           </div>
         </div>
 
@@ -57,6 +62,7 @@ const title = "TKAM RELATIONS";
 
     <script>
       import { fetchMiriadeData } from '../scripts/miriadeClient.js';
+      import { renderPlots, clearPlots } from '../scripts/miriadePlots.js';
 
       const btn = document.getElementById('fetch-btn');
       const statusDiv = document.getElementById('miriade-status');
@@ -73,6 +79,7 @@ const title = "TKAM RELATIONS";
       btn.addEventListener('click', async () => {
         statusDiv.textContent = 'Hakutila: Haetaan dataa Miriade-palvelusta...';
         btn.disabled = true;
+        clearPlots();
 
         const result = await fetchMiriadeData();
 
@@ -89,9 +96,17 @@ const title = "TKAM RELATIONS";
         if (result.success) {
           statusDiv.textContent = 'Hakutila: Haku onnistui!';
           statusDiv.style.color = 'green';
+          
+          try {
+            const parsedData = JSON.parse(result.rawJson);
+            renderPlots(parsedData);
+          } catch (e) {
+            clearPlots();
+          }
         } else {
           statusDiv.textContent = `Hakutila: Haku epäonnistui (${result.error})`;
           statusDiv.style.color = 'red';
+          clearPlots();
         }
         btn.disabled = false;
       });

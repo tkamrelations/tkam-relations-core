@@ -1,8 +1,7 @@
 /**
- * Miriade-datan plottausmoduuli (käyttää Chart.js-kirjastoa)
+ * Yksinkertaistettu Miriade-datan plottausmoduuli (testaa vain ekliptistä pituutta)
  */
-
-let charts = {};
+let chartInstance = null;
 
 export function clearPlots() {
   const container = document.getElementById('plots-container');
@@ -10,14 +9,12 @@ export function clearPlots() {
   if (container) container.style.display = 'none';
   if (errorMsg) {
     errorMsg.style.display = 'block';
-    errorMsg.textContent = 'Ei aktiivista dataa. Suorita Miriade-haku nähdäksesi kuvaajat.';
+    errorMsg.textContent = 'Ei aktiivista dataa. Suorita Miriade-haku nähdäksesi kuvaajan.';
   }
-  Object.keys(charts).forEach(id => {
-    if (charts[id]) {
-      charts[id].destroy();
-      delete charts[id];
-    }
-  });
+  if (chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
 }
 
 export function renderPlots(jsonData) {
@@ -30,42 +27,34 @@ export function renderPlots(jsonData) {
   }
 
   if (errorMsg) errorMsg.style.display = 'none';
-  if (container) container.style.display = 'grid';
+  if (container) container.style.display = 'block';
 
   const rows = jsonData.data;
   const labels = [];
   const longitudes = [];
-  const latitudes = [];
-  const distances = [];
 
+  // Rajataan ja poimitaan vain tarvittava data (ekliptinen pituus)
   rows.forEach((row, index) => {
     labels.push(row.date || row.epoch || `Päivä ${index + 1}`);
-    longitudes.push(Number(row.lon ?? row.Longitude ?? row.long ?? row.l ?? (Array.isArray(row) ? row[1] : 0)) || 0);
-    latitudes.push(Number(row.lat ?? row.Latitude ?? row.b ?? (Array.isArray(row) ? row[2] : 0)) || 0);
-    distances.push(Number(row.delta ?? row.distance ?? row.r ?? row.Dist ?? (Array.isArray(row) ? row[3] : 0)) || 0);
+    const lon = row.lon ?? row.Longitude ?? row.long ?? row.l ?? (Array.isArray(row) ? row[1] : 0);
+    longitudes.push(Number(lon) || 0);
   });
 
-  renderSingleChart('chart-lon', 'Ekliptinen pituus', labels, longitudes, 'deg');
-  renderSingleChart('chart-lat', 'Ekliptinen leveys', labels, latitudes, 'deg');
-  renderSingleChart('chart-dist', 'Etäisyys', labels, distances, 'au');
-}
-
-function renderSingleChart(canvasId, labelName, labels, dataValues, unit) {
-  const canvas = document.getElementById(canvasId);
+  const canvas = document.getElementById('chart-lon');
   if (!canvas || typeof Chart === 'undefined') return;
   const ctx = canvas.getContext('2d');
 
-  if (charts[canvasId]) {
-    charts[canvasId].destroy();
+  if (chartInstance) {
+    chartInstance.destroy();
   }
 
-  charts[canvasId] = new Chart(ctx, {
+  chartInstance = new Chart(ctx, {
     type: 'line',
     data: {
       labels: labels,
       datasets: [{
-        label: `${labelName} (${unit})`,
-        data: dataValues,
+        label: 'Ekliptinen pituus (deg) [Testi]',
+        data: longitudes,
         borderColor: '#111',
         backgroundColor: 'rgba(17, 17, 17, 0.08)',
         borderWidth: 2,
