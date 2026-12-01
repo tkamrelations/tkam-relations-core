@@ -5,19 +5,22 @@ const title = "TKAM RELATIONS";
   <head>
     <meta charset="utf-8" />
     <title>{title}</title>
+    <!-- Chart.js CDN kevyttä ja responsiivista plottausta varten -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
-  <body style="font-family: Georgia, serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111;">
+  <body style="font-family: Georgia, serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111;">
     <header style="border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 20px; text-align: center;">
       <h1 style="margin: 0; font-size: 2rem; letter-spacing: 1px;">{title}</h1>
     </header>
+    
     <main style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
       <section style="background: #fff; padding: 20px; border: 1px solid #111;">
         <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase;">[ Pääkirjoitus ]</h3>
         <p>[ Pääkirjoituksen tila ]</p>
 
-        <!-- Merkurius – Miriade-data -laatikko -->
+        <!-- Merkurius – Miriade-data -laatikko (Konsoli) -->
         <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
-          <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Miriade-data</h3>
+          <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Miriade-data (Konsoli)</h3>
           <div id="miriade-status" style="font-style: italic; margin-bottom: 10px;">Hakutila: Odottaa hakua...</div>
           <button id="fetch-btn" style="background: #111; color: #fff; border: none; padding: 8px 16px; cursor: pointer; font-family: inherit; text-transform: uppercase; font-size: 0.9rem;">Hae Miriade-data</button>
           
@@ -28,10 +31,30 @@ const title = "TKAM RELATIONS";
             <p><strong>Tietueiden määrä:</strong> <span id="res-count"></span></p>
             <p><strong>Miriaden flag & ticket:</strong> Flag: <span id="res-flag"></span> | Ticket: <span id="res-ticket"></span></p>
             <p><strong>Alkuperäinen JSON:</strong></p>
-            <pre id="res-json" style="background: #111; color: #76ff03; padding: 10px; overflow-x: auto; max-height: 300px; font-size: 0.8rem;"></pre>
+            <pre id="res-json" style="background: #111; color: #76ff03; padding: 10px; overflow-x: auto; max-height: 250px; font-size: 0.8rem;"></pre>
           </div>
         </div>
+
+        <!-- Uusi itsenäinen plottausalue -->
+        <div style="margin-top: 40px; border-top: 2px solid #111; padding-top: 20px;">
+          <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 15px;">Merkurius – data plotteina</h3>
+          <div id="plots-error" style="font-style: italic; color: #666; margin-bottom: 15px;">Ei aktiivista dataa. Suorita Miriade-haku nähdäksesi kuvaajat.</div>
+          
+          <div id="plots-container" style="display: none; grid-template-columns: 1fr; gap: 25px;">
+            <div style="background: #faf8f5; border: 1px solid #ccc; padding: 15px; height: 300px;">
+              <canvas id="chart-lon"></canvas>
+            </div>
+            <div style="background: #faf8f5; border: 1px solid #ccc; padding: 15px; height: 300px;">
+              <canvas id="chart-lat"></canvas>
+            </div>
+            <div style="background: #faf8f5; border: 1px solid #ccc; padding: 15px; height: 300px;">
+              <canvas id="chart-dist"></canvas>
+            </div>
+          </div>
+        </div>
+
       </section>
+
       <aside style="background: #eae6df; padding: 20px; border: 1px solid #111;">
         <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase;">[ Tuotesijoittelu ]</h3>
         <p>[ Mainospaikka ]</p>
@@ -40,6 +63,7 @@ const title = "TKAM RELATIONS";
 
     <script>
       import { fetchMiriadeData } from '../scripts/miriadeClient.js';
+      import { renderPlots, clearPlots } from '../scripts/miriadePlots.js';
 
       const btn = document.getElementById('fetch-btn');
       const statusDiv = document.getElementById('miriade-status');
@@ -56,6 +80,7 @@ const title = "TKAM RELATIONS";
       btn.addEventListener('click', async () => {
         statusDiv.textContent = 'Hakutila: Haetaan dataa Miriade-palvelusta...';
         btn.disabled = true;
+        clearPlots();
 
         const result = await fetchMiriadeData();
 
@@ -72,9 +97,18 @@ const title = "TKAM RELATIONS";
         if (result.success) {
           statusDiv.textContent = 'Hakutila: Haku onnistui!';
           statusDiv.style.color = 'green';
+          
+          // Jäsennetään JSON uudelleen plottausta varten
+          try {
+            const parsedData = JSON.parse(result.rawJson);
+            renderPlots(parsedData);
+          } catch (e) {
+            clearPlots();
+          }
         } else {
           statusDiv.textContent = `Hakutila: Haku epäonnistui (${result.error})`;
           statusDiv.style.color = 'red';
+          clearPlots();
         }
         btn.disabled = false;
       });
