@@ -1,7 +1,7 @@
 ---
 // Sijainti: src/pages/numero/[slug].astro
 import { getCollection, render } from 'astro:content';
-import AdSlot from '../../../components/AdSlot.astro';
+import AdSlot from '../../components/AdSlot.astro';
 
 export async function getStaticPaths() {
   const editorials = await getCollection('editorials');
