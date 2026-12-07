@@ -1,129 +1,104 @@
 ---
+// Sijainti: src/pages/index.astro
+import { getCollection } from 'astro:content';
+import AdSlot from '../components/AdSlot.astro';
+
 const title = "TKAM RELATIONS";
+
+// Haetaan pääkirjoitukset ja järjestetään numeron mukaan laskevasti (tuorein ensin)
+const editorials = await getCollection('editorials');
+editorials.sort((a, b) => b.data.issue - a.data.issue);
+
+// Nostetaan tuorein pääkirjoitus etusivun pääjutuksi, loput arkistoon
+const latestEditorial = editorials[0];
+const olderEditorials = editorials.slice(1);
 ---
 <html lang="fi">
   <head>
     <meta charset="utf-8" />
-    <title>{title}</title>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>{title} – Kantamisblogi</title>
   </head>
-  <body style="font-family: Georgia, serif; max-width: 800px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111;">
-    <header style="border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 20px; text-align: center;">
-      <h1 style="margin: 0; font-size: 2rem; letter-spacing: 1px;">{title}</h1>
+  <body style="font-family: Georgia, serif; max-width: 900px; margin: 40px auto; padding: 20px; background: #f4f2ec; color: #111; line-height: 1.5;">
+    
+    <!-- Lehden pääotsikko / Masthead -->
+    <header style="border-bottom: 3px double #111; padding-bottom: 15px; margin-bottom: 25px; text-align: center;">
+      <p style="margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px;">Toimituksellinen ja käsitteellinen jatkomuistio</p>
+      <h1 style="margin: 5px 0; font-size: 2.8rem; letter-spacing: 2px; font-weight: normal;">{title}</h1>
+      <p style="margin: 0; font-size: 0.9rem; font-style: italic;">Go Bag -pilari ja metanarratiivit &bull; Julkaisu 2026</p>
     </header>
-    <main style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
-      <section style="background: #fff; padding: 20px; border: 1px solid #111;">
-        <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase;">[ Pääkirjoitus ]</h3>
-        <p>[ Pääkirjoituksen tila ]</p>
 
-        <!-- Merkurius – Miriade-data -laatikko (Konsoli) -->
-        <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
-          <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Miriade-data</h3>
-          <div id="miriade-status" style="font-style: italic; margin-bottom: 10px;">Hakutila: Odottaa hakua...</div>
-          <button id="fetch-btn" style="background: #111; color: #fff; border: none; padding: 8px 16px; cursor: pointer; font-family: inherit; text-transform: uppercase; font-size: 0.9rem;">Hae Miriade-data</button>
-          
-          <div id="miriade-results" style="margin-top: 15px; font-size: 0.9rem; display: none;">
-            <p><strong>Haun ajankohta:</strong> <span id="res-time"></span></p>
-            <p><strong>Pyyntöosoite:</strong> <code id="res-url" style="word-break: break-all; display:block; background:#eee; padding:5px; margin-top:5px;"></code></p>
-            <p><strong>HTTP-status:</strong> <span id="res-status"></span></p>
-            <p><strong>Tietueiden määrä:</strong> <span id="res-count"></span></p>
-            <p><strong>Miriaden flag & ticket:</strong> Flag: <span id="res-flag"></span> | Ticket: <span id="res-ticket"></span></p>
-            <p><strong>Alkuperäinen JSON:</strong></p>
-            <pre id="res-json" style="background: #111; color: #76ff03; padding: 10px; overflow-x: auto; max-height: 300px; font-size: 0.8rem;"></pre>
-          </div>
-        </div>
-
-        <!-- Plottausalue -->
-        <div style="margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
-          <h3 style="font-size: 1.1rem; text-transform: uppercase; margin-bottom: 10px;">Merkurius – Data plotteina</h3>
-          <div id="plots-error" style="background: #faf8f5; border: 1px dashed #999; padding: 15px; text-align: center; color: #666; font-style: italic; font-size: 0.9rem;">
-            Ei aktiivista dataa. Suorita Miriade-haku nähdäksesi kuvaajan.
-          </div>
-          <div id="plots-container" style="display: none; background: #faf8f5; border: 1px solid #ccc; padding: 15px; height: 280px;">
-            <canvas id="chart-lon"></canvas>
-          </div>
-        </div>
-
-        <!-- Laajempien data-rakenteiden ja retrograden placeholder-alue -->
-        <div style="margin-top: 20px; border-top: 1px dashed #ccc; padding-top: 15px;">
-          <h3 style="font-size: 1.0rem; text-transform: uppercase; margin-bottom: 8px;">Laajennetut rakenteet & Retrogradi (Placeholder)</h3>
-          <div id="extended-placeholder" style="background: #faf8f5; border: 1px dashed #999; padding: 15px; text-align: center; color: #666; font-style: italic; font-size: 0.9rem;">
-            [ Placeholder: Retrograden, elongatioiden ja muiden laaja-alaisten data-rakenteiden esitysalue myöhemmin ]
-          </div>
-        </div>
-
-      </section>
-      <aside style="background: #eae6df; padding: 20px; border: 1px solid #111;">
-        <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase;">[ Tuotesijoittelu ]</h3>
-        <p>[ Mainospaikka ]</p>
-      </aside>
-    </main>
-
-    <script>
-      import { fetchMiriadeData } from '../scripts/miriadeClient.js';
-      import { renderPlots, clearPlots } from '../scripts/miriadePlots.js';
-
-      const btn = document.getElementById('fetch-btn');
-      const statusDiv = document.getElementById('miriade-status');
-      const resultsDiv = document.getElementById('miriade-results');
+    <main style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 30px;">
       
-      const resTime = document.getElementById('res-time');
-      const resUrl = document.getElementById('res-url');
-      const resStatus = document.getElementById('res-status');
-      const resCount = document.getElementById('res-count');
-      const resFlag = document.getElementById('res-flag');
-      const resTicket = document.getElementById('res-ticket');
-      const resJson = document.getElementById('res-json');
+      <!-- Pääsisältö / Etusivun jutut -->
+      <section>
+        {latestEditorial && (
+          <article style="background: #fff; padding: 30px; border: 1px solid #111; box-shadow: 3px 3px 0px #111; margin-bottom: 30px;">
+            <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #111; padding-bottom: 5px; margin-bottom: 15px; display: flex; justify-content: space-between;">
+              <span>Pääkirjoitus &bull; Numero {latestEditorial.data.issue}</span>
+              <span>{latestEditorial.data.date}</span>
+            </div>
+            <h2 style="margin: 0 0 10px 0; font-size: 1.8rem; line-height: 1.2;">
+              <a href={`/numero/${latestEditorial.data.slug}`} style="color: #111; text-decoration: none;">
+                {latestEditorial.data.title}
+              </a>
+            </h2>
+            <p style="font-size: 1.1rem; color: #333; font-style: italic; margin-bottom: 20px;">
+              {latestEditorial.data.subtitle}
+            </p>
+            <div style="text-align: right;">
+              <a href={`/numero/${latestEditorial.data.slug}`} style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; background: #111; color: #fff; padding: 6px 12px; text-decoration: none; display: inline-block;">
+                Lue kokonaan &rarr;
+              </a>
+            </div>
+          </article>
+        )}
 
-      if (btn) {
-        btn.addEventListener('click', async () => {
-          statusDiv.textContent = 'Hakutila: Haetaan dataa Miriade-palvelusta...';
-          btn.disabled = true;
-          clearPlots();
+        <!-- Sanomalehtityylinen tietolaatikko / Data-placeholder -->
+        <div style="background: #fff; padding: 20px; border: 1px solid #111; margin-bottom: 30px;">
+          <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase; border-bottom: 1px solid #111; padding-bottom: 5px; letter-spacing: 1px;">
+            [ Tiedote & Datarakenteet ]
+          </h3>
+          <p style="font-style: italic; color: #555; font-size: 0.95rem; margin: 10px 0 0 0;">
+            [ Miriade-data tuodaan jatkossa käsiteltynä ulkoisesta lähteestä. Datan käsittelylogiikka on eriytetty pois etusivun rakenteesta. ]
+          </p>
+        </div>
 
-          try {
-            const result = await fetchMiriadeData();
+        <!-- Plottausalueen placeholder -->
+        <div style="background: #faf8f5; border: 1px dashed #999; padding: 20px; text-align: center; color: #666; font-style: italic; font-size: 0.9rem;">
+          [ Plottausalueen placeholder: Graafiset esitykset lisätään erillisenä komponenttina myöhemmin ]
+        </div>
+      </section>
 
-            resTime.textContent = result.timestamp;
-            resUrl.textContent = result.requestUrl;
-            resStatus.textContent = result.status;
-            resCount.textContent = result.recordCount;
-            resFlag.textContent = result.flag ?? 'Ei saatavilla';
-            resTicket.textContent = result.ticket ?? 'Ei saatavilla';
-            resJson.textContent = result.rawJson || result.error;
+      <!-- Sivupalkki / Sanomalehden arkistolaatikko ja tuotesijoittelu -->
+      <aside style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Arkisto / Muut numerot -->
+        <div style="background: #eae6df; padding: 20px; border: 1px solid #111;">
+          <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase; border-bottom: 1px solid #111; padding-bottom: 5px; letter-spacing: 1px;">
+            Julkaistut numerot
+          </h3>
+          <ul style="list-style: none; padding: 0; margin: 15px 0 0 0; font-size: 0.95rem;">
+            {olderEditorials.map((editorial) => (
+              <li style="margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px;">
+                <span style="font-size: 0.75rem; color: #666; display: block;">Nro {editorial.data.issue} &bull; {editorial.data.date}</span>
+                <a href={`/numero/${editorial.data.slug}`} style="color: #111; text-decoration: none; font-weight: bold; display: block; margin-top: 3px;">
+                  {editorial.data.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            resultsDiv.style.display = 'block';
+        <!-- Tuotesijoittelu / AdSlot -->
+        <div style="background: #eae6df; padding: 20px; border: 1px solid #111;">
+          <h3 style="margin-top: 0; font-size: 1rem; text-transform: uppercase; border-bottom: 1px solid #111; padding-bottom: 5px; letter-spacing: 1px;">
+            Tuotesijoittelu
+          </h3>
+          <AdSlot slotId="sidebar-native-1"/>
+        </div>
 
-            if (result.success) {
-              statusDiv.textContent = 'Hakutila: Haku onnistui!';
-              statusDiv.style.color = 'green';
-              
-              try {
-                const parsedData = JSON.parse(result.rawJson);
-                renderPlots(parsedData);
-              } catch (parseErr) {
-                clearPlots();
-                const errorMsg = document.getElementById('plots-error');
-                if (errorMsg) {
-                  errorMsg.style.display = 'block';
-                  errorMsg.textContent = 'Virhe: JSON-datan jäsennys epäonnistui.';
-                }
-              }
-            } else {
-              statusDiv.textContent = `Hakutila: Haku epäonnistui (${result.error || 'Virhe vastauksessa'})`;
-              statusDiv.style.color = 'red';
-              clearPlots();
-            }
-          } catch (err) {
-            statusDiv.textContent = `Hakutila: Virhe (${err.message || 'CORS / Verkkovirhe'})`;
-            statusDiv.style.color = 'red';
-            clearPlots();
-          } finally {
-            btn.disabled = false;
-          }
-        });
-      }
-    </script>
+      </aside>
+
+    </main>
   </body>
 </html>
