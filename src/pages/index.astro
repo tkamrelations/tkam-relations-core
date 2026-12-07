@@ -5,6 +5,7 @@ import AdSlot from '../components/AdSlot.astro';
 
 const title = "TKAM RELATIONS";
 
+// 1. Alkuperäinen tapa (Content Collections)
 let editorials = [];
 let loadError = null;
 
@@ -13,6 +14,15 @@ try {
   editorials.sort((a, b) => b.data.issue - a.data.issue);
 } catch (e: any) {
   loadError = e.message || String(e);
+}
+
+// 2. Rinnakkainen debug-tapa (Astro.glob) varmistukseen
+let globEditorialsCount = 0;
+try {
+  const rawFiles = await Astro.glob('../content/issues/**/*.md');
+  globEditorialsCount = rawFiles.length;
+} catch (e) {
+  globEditorialsCount = 0;
 }
 
 const latestEditorial = editorials[0];
@@ -30,7 +40,12 @@ const olderEditorials = editorials.slice(1);
       <p style="margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px;">Toimituksellinen ja käsitteellinen jatkomuistio</p>
       <h1 style="margin: 5px 0; font-size: 2.8rem; letter-spacing: 2px; font-weight: normal;">{title}</h1>
       <p style="margin: 0; font-size: 0.9rem; font-style: italic;">Go Bag -pilari ja metanarratiivit &bull; Julkaisu 2026</p>
-      <p style="margin: 5px 0 0 0; font-size: 0.75rem; color: #555;">[Debug: Löydettyjä pääkirjoituksia: {editorials.length} kpl]</p>
+      
+      <!-- Kaksi debug-tietoa rinnakkain -->
+      <div style="margin-top: 8px; font-size: 0.75rem; background: #eae6df; display: inline-block; padding: 4px 10px; border: 1px solid #111;">
+        <span>[getCollection: <strong>{editorials.length} kpl</strong>]</span> &bull; 
+        <span>[Astro.glob (suora): <strong>{globEditorialsCount} kpl</strong>]</span>
+      </div>
     </header>
 
     <main style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 30px;">
